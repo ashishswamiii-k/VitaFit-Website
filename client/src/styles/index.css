@@ -1,0 +1,170 @@
+@import "@fontsource/cormorant-garamond/400.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/700.css";
+@import "@fontsource/cormorant-garamond/600-italic.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "tailwindcss";
+
+:root {
+  --vf-forest: #12382A;
+  --vf-forest-dark: #0F261A;
+  --vf-sage: #82977B;
+  --vf-ivory: #F7F4EB;
+  --vf-ivory-elevated: #FCFBF7;
+  --vf-gold: #B99A56;
+  --vf-charcoal: #242822;
+  --vf-muted: #555D53;
+  --vf-border: rgba(18, 56, 42, 0.14);
+  --vf-glass: rgba(247, 244, 235, 0.84);
+  --vf-surface: #FFFFFF;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="forest-dark"] {
+  --vf-ivory: #0B1912;
+  --vf-ivory-elevated: #10241A;
+  --vf-surface: #142B1F;
+  --vf-charcoal: #F3EFE4;
+  --vf-muted: #B6C2B5;
+  --vf-border: rgba(185, 154, 86, 0.24);
+  --vf-glass: rgba(15, 38, 26, 0.86);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--vf-ivory);
+    color: var(--vf-charcoal);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    line-height: 1.65;
+    overflow-x: hidden;
+    background-color: var(--vf-ivory);
+    color: var(--vf-charcoal);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-serif-editorial {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+}
+
+/* Accessible skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  background: var(--vf-forest-dark);
+  color: #F7F4EB;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  border-radius: 0 0 8px 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* High-contrast focus rings */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--vf-gold);
+  outline-offset: 2px;
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--vf-border);
+  border-radius: 1.25rem;
+  padding: 0;
+  background: var(--vf-surface);
+  color: var(--vf-charcoal);
+  max-width: min(92vw, 40rem);
+  box-shadow: 0 24px 70px rgba(15, 38, 26, 0.28);
+}
+dialog::backdrop {
+  background: rgba(15, 38, 26, 0.56);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native <details> accordion smooth disclosure */
+details summary {
+  list-style: none;
+  cursor: pointer;
+}
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Scroll Progress Bar */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes vf-grow-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .vf-scroll-progress {
+      transform-origin: 0 50%;
+      animation: vf-grow-progress auto linear;
+      animation-timeline: scroll();
+    }
+  }
+}
+
+/* Subtle floating botanical animation (respects reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes vf-float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(2.5deg); }
+  }
+  .vf-float-slow {
+    animation: vf-float 7s ease-in-out infinite;
+  }
+  @keyframes vf-steam {
+    0% { transform: translateY(8px) scaleX(0.95); opacity: 0; }
+    35% { opacity: 0.65; }
+    100% { transform: translateY(-28px) scaleX(1.1); opacity: 0; }
+  }
+  .vf-steam-1 { animation: vf-steam 3.2s ease-out infinite; }
+  .vf-steam-2 { animation: vf-steam 3.2s ease-out 1.1s infinite; }
+  .vf-steam-3 { animation: vf-steam 3.2s ease-out 2.1s infinite; }
+}
+
+/* Editorial surfaces */
+.vf-glass-nav {
+  background: var(--vf-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--vf-border);
+}
+
+.vf-card {
+  background: var(--vf-surface);
+  border: 1px solid var(--vf-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 32px rgba(15, 38, 26, 0.06);
+}
+
+.vf-visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}

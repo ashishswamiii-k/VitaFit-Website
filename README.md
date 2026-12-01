@@ -1,81 +1,68 @@
-# 🌿 VitaFit — Instant Herbal Kadha Startup Demo Website
+# VitaFit 3.0 — Offline-First Indian Herbal Wellness E-Commerce Platform
 
 **“In Every Sip!” | Wellness rooted in tradition, designed for today.**
 
-VitaFit is a student-founded Indian wellness startup established in 2023. VitaFit modernizes traditional Indian Kadha by turning it into a convenient **ready-to-brew herbal pouch**.
+VitaFit 3.0 is a full-stack, **100% offline-first** localhost web application built for **VitaFit** (Est. 2023). It pairs an editorial botanical storefront and interactive brewing demonstration with a local Node.js + Express + Prisma + SQLite backend, local authentication, file storage, simulated checkout, customer dashboard, administrator console, and local database backup/restore.
 
-![VitaFit Badge](https://img.shields.io/badge/VitaFit-2.0_Eureka!_2026-forestgreen?style=for-the-badge&logo=leaf)
-![License](https://img.shields.io/badge/License-MIT-gold?style=for-the-badge)
-
----
-
-## 📌 Startup Overview
-
-- **Brand Name**: VitaFit
-- **Product**: VitaFit Instant Herbal Kadha (Ready-to-Brew Pouch)
-- **Tagline**: *“In Every Sip!”*
-- **Positioning**: *"Wellness rooted in tradition, designed for today."*
-- **Target Pitch**: Eureka! 2026 Business Model Competition by E-Cell IIT Bombay.
+> **Offline Guarantee:** After `npm install`, this platform runs completely offline on `localhost` with zero cloud databases, zero CDN fonts, zero external scripts, and zero live payment gateways.
 
 ---
 
-## ✨ Website Architecture (14 Detailed Sections)
+## Architecture Overview
 
-1. **Hero Section**: Large headline *"Traditional Kadha. Modern Convenience."*, student-built badge, CTA buttons, and high-resolution generated product photography.
-2. **The Problem**: Addresses the traditional hassles of preparing Kadha (multiple ingredients, grinding, 15-min boiling, messy straining).
-3. **The Solution**: Introduces VitaFit ready-to-brew pouches with hot water infusion.
-4. **How It Works**: Interactive 3-step brewing ritual (01 Boil ➔ 02 Brew ➔ 03 Enjoy) with a live interactive countdown timer widget.
-5. **8 Heritage Ingredients**:
-   - 🫚 Black Cardamom (*Badi Elaichi*)
-   - 🪵 Cinnamon (*Dalchini*)
-   - 🥔 Dry Ginger (*Sonth*)
-   - 🌱 Cloves (*Laung*)
-   - 🖤 Black Pepper (*Kali Mirch*)
-   - 🍃 Tulsi (*Holy Basil*)
-   - 🌿 Carom Seeds (*Ajwain*)
-   - 🌾 Fennel Seeds (*Saunf*)
-6. **Why VitaFit?**: 4 pillars — Traditional, Convenient, Ready-to-Brew, Made for Today.
-7. **Product Experience**: Interactive visual transformation flow from kitchen spices to a 150ml hot water brew.
-8. **Customer Segments (Hypotheses)**: Students, Working Professionals, Busy Households, Travelers & Commuters, Wellness-Conscious Consumers.
-9. **Business / Startup Story**: Timeline from 2023 inception through product development, packaging, local selling, to **VitaFit 2.0**.
-10. **Competition Matrix**: Responsible comparison against Homemade Kadha, Herbal Tea, and Instant Spice Powders.
-11. **Our Working USP**: Highlighted golden card showcasing VitaFit's core value proposition.
-12. **Brand Values**: Tradition, Convenience, and Responsible Innovation.
-13. **Future Vision**: Phased growth roadmap from local campus validation to regional retail and online D2C distribution.
-14. **Call To Action & Request Modal**: Interactive sample request modal and early access sign-up for judges, mentors, and customers.
+- **Frontend (`client/`, `http://localhost:5173`)**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Framer Motion, GSAP ScrollTrigger, Lucide React, local `@fontsource/cormorant-garamond` & `@fontsource/plus-jakarta-sans` fonts, and custom botanical SVG illustrations.
+- **Backend (`server/`, `http://localhost:5000`)**: Node.js, Express 5, TypeScript, Zod validation, bcryptjs password hashing, SQLite-backed sessions, Multer local uploads, Helmet, CORS, and rate limiting.
+- **Database (`database/vitafit.db`)**: SQLite managed via Prisma ORM across 28+ relational models (`User`, `Role`, `Session`, `Product`, `ProductVariant`, `ProductImage`, `Ingredient`, `ProductIngredient`, `Inventory`, `InventoryTransaction`, `Address`, `Cart`, `CartItem`, `Wishlist`, `Order`, `OrderItem`, `Payment`, `Shipment`, `Coupon`, `Review`, `Feedback`, `FeedbackAttachment`, `Enquiry`, `Waitlist`, `Notification`, `JournalPost`, `WebsiteSetting`, `AuditLog`).
 
 ---
 
-## 🎨 Design System
+## Quick Start (Windows / VS Code)
 
-- **Colors**: Deep Forest Green (`#0f261a`), Sage Green (`#597a64`), Warm Beige (`#fbf8f3`), Natural Terracotta (`#63422e`), Subtle Gold (`#d4af37`).
-- **Typography**: Google Fonts — *Cormorant Garamond* (Serif Display) + *Plus Jakarta Sans* (Sans-serif Body).
-- **Aesthetics**: Premium D2C Indian Wellness & FMCG Brand identity, soft botanical textures, glassmorphism cards, gold leaf accents.
-- **Visual Assets**: Includes generated AI studio photography for hero packaging, spice flatlays, and dip infusion rituals.
-
----
-
-## 📦 Local Development
-
+### 1. Install Dependencies (Online once)
 ```bash
-# Clone the repository
-git clone https://github.com/ashishswamiii-k/VitaFit.git
-
-# Navigate into directory
-cd VitaFit
-
-# Install dependencies
 npm install
+```
 
-# Run Vite development server
+### 2. Initialize Local SQLite Database & Seed Data
+```bash
+npm run setup
+```
+This creates `.env` (from `.env.example`), prepares `database/`, `backups/`, and `storage/`, pushes the Prisma schema to SQLite, and seeds:
+- Actual **VitaFit Shwas** (Formula 1 — 14 reference ingredients) and **VitaFit Aarogya** (Formula 2 — 8 proposed ingredients) strictly in `development_stage` with purchasing disabled.
+- Clearly labeled **Demonstration Records** (`VitaFit Shwas — Demonstration Pack`, `VitaFit Aarogya — Demonstration Pack`) and demo coupon `VITAFITDEMO10` for testing offline cart & simulated checkout.
+- Seeded local accounts for development testing:
+  - **Admin**: `admin@vitafit.local` / `VitaFitAdmin!2026`
+  - **Demo Customer**: `demo-customer@vitafit.local` / `CustomerDemo!2026`
+
+### 3. Run Locally (Frontend + Backend Together)
+```bash
 npm run dev
 ```
+- **Storefront**: http://localhost:5173
+- **Admin Dashboard**: http://localhost:5173/admin
+- **Backend Health API**: http://localhost:5000/api/health
 
-### Production Build
-
-```bash
-npm run build
-```
+Or double-click **`start-vitafit.bat`** on Windows.
 
 ---
-*Created for Eureka! 2026 by E-Cell IIT Bombay presentation.*
+
+## Available Scripts
+
+| Command | Purpose |
+| :--- | :--- |
+| `npm run setup` | Initialize `.env`, directories, Prisma SQLite schema, and seed data |
+| `npm run dev` | Start both Express backend (`127.0.0.1:5000`) and Vite frontend (`127.0.0.1:5173`) |
+| `npm run build` | Compile TypeScript backend and Vite production frontend bundle |
+| `npm run test` | Run Vitest unit and Supertest + SQLite API integration tests |
+| `npm run typecheck` | Run strict TypeScript checks across `server` and `client` |
+| `npm run lint` | Run ESLint across `client/src` and `server/src` |
+| `npm run backup` | Create a timestamped SQLite database backup in `backups/` |
+
+---
+
+## Documentation
+
+- [Future Production Deployment Migration Guide](docs/FUTURE_DEPLOYMENT_MIGRATION.md)
+- [Missing Assets & Pending Business Decisions](docs/MISSING_ASSETS_AND_DECISIONS.md)
+- Original team briefing handbook preserved at `docs/VitaFit-Team-Briefing-Handbook.pdf`.
+- Original v1/v2 codebase preserved on git branch `v1-backup` (`master`).

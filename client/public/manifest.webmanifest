@@ -1,0 +1,16 @@
+{
+  "name": "VitaFit — Traditional Kadha. Reimagined for Today.",
+  "short_name": "VitaFit",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EB",
+  "theme_color": "#12382A",
+  "description": "Offline-first Indian herbal wellness showcase and local commerce platform.",
+  "icons": [
+    {
+      "src": "/icons/vitafit-emblem.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
