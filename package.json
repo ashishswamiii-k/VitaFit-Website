@@ -1,0 +1,20 @@
+{
+  "name": "vitafit",
+  "version": "1.0.0",
+  "description": "VitaFit - Instant Herbal Kadha Startup Demo Website (Eureka! 2026 E-Cell IIT Bombay)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "canvas-confetti": "^1.9.4",
+    "chart.js": "^4.4.8",
+    "lucide": "^0.475.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
