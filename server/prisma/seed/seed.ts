@@ -327,9 +327,9 @@ const FAQ_DEFAULT = [
   {
     id: 'faq-2',
     category: 'Safety & Launch',
-    question: 'Are the actual VitaFit formulations currently approved for commercial sale?',
+    question: 'Which VitaFit products are launched vs. launching soon?',
     answer:
-      'No. Both VitaFit Shwas and VitaFit Aarogya remain in Development Stage until botanical authentication, contaminant testing, Shilajit evaluation, packaging suitability, stability studies, and Indian regulatory clearances (FSSAI / AYUSH) are completed.',
+      'VitaFit Aarogya is our first launched product with previous local selling experience and is available for demonstration ordering on this site (real commercial purchasing remains subject to applicable safety, Shilajit purity assessment, and regulatory requirements). VitaFit Shwas is currently Launching Soon — you can explore its 14-ingredient traditional reference and join the waitlist.',
   },
   {
     id: 'faq-3',
@@ -455,32 +455,38 @@ async function main() {
     ingMap.set(ing.slug, record.id);
   }
 
-  // 5. Actual VitaFit Products (Strictly Development Stage — Not Purchasable)
+  // 5. VitaFit Shwas (Coming Soon) & VitaFit Aarogya (Launched / Available in Local Demo)
   const shwasActual = await prisma.product.upsert({
     where: { slug: 'vitafit-shwas' },
     update: {
+      subtitle: 'Inspired by Traditional Respiratory-Wellness Preparations',
+      positioning: 'Inspired by traditional respiratory-wellness preparations.',
+      shortDescription:
+        'Upcoming ready-to-brew 5g cotton muslin pouch inspired by the 14-ingredient classical Dashamoola–Katutraya Kashayam formulation.',
       longDescription:
-        'VitaFit Shwas explores adapting the 14-herb classical Dashamoola–Katutraya Kashayam reference into a convenient ready-to-brew format. Currently in Development Stage: commercial ratios, species/part monographs, extraction equivalence vs decoction, safety clearance, and regulatory classification are pending.',
+        'VitaFit Shwas adapts the classical 14-herb Dashamoola–Katutraya Kashayam reference into a convenient ready-to-brew format. Currently Launching Soon: botanical monographs, extraction comparison vs decoction, safety clearance, and regulatory classification are in progress.',
+      status: 'coming_soon',
+      isDemoRecord: false,
     },
     create: {
       slug: 'vitafit-shwas',
       name: 'VitaFit Shwas',
       formulaCode: 'Formula 1',
-      subtitle: 'Respiratory Wellness Herbal Beverage Concept',
-      positioning:
-        'Respiratory wellness herbal beverage concept inspired by traditional Dashamoola–Katutraya Kashayam.',
+      subtitle: 'Inspired by Traditional Respiratory-Wellness Preparations',
+      positioning: 'Inspired by traditional respiratory-wellness preparations.',
       traditionalReference: 'Dashamoola–Katutraya Kashayam',
       shortDescription:
-        'Proposed 5g pre-measured cotton muslin pouch inspired by the 14-ingredient classical Dashamoola–Katutraya + Vrisha/Vasa reference.',
+        'Upcoming ready-to-brew 5g cotton muslin pouch inspired by the 14-ingredient classical Dashamoola–Katutraya Kashayam formulation.',
       longDescription:
-        'VitaFit Shwas explores adapting the 14-herb classical Dashamoola–Katutraya Kashayam reference into a convenient ready-to-brew format. Currently in Development Stage: commercial ratios, species/part monographs, extraction equivalence vs decoction, safety clearance, and regulatory classification are pending.',
+        'VitaFit Shwas adapts the classical 14-herb Dashamoola–Katutraya Kashayam reference into a convenient ready-to-brew format. Currently Launching Soon: botanical monographs, extraction comparison vs decoction, safety clearance, and regulatory classification are in progress.',
       pouchWeightGrams: 5,
       brewingWaterMl: 150,
       brewingMinutesMin: 2,
       brewingMinutesMax: 3,
       pouchMaterial: 'Proposed untreated, unbleached food-contact-grade cotton muslin',
       themeAccent: 'forest',
-      status: 'development_stage',
+      status: 'coming_soon',
+      launchDate: null,
       isDemoRecord: false,
       safetyNotes:
         'The 14 ingredients represent the traditional reference formulation only. Commercial recipe, exact ratios, serving safety, and shelf life are NOT finalized. Does not treat, cure, or prevent asthma, bronchitis, or respiratory disease. Vasa requires pregnancy safety review.',
@@ -491,89 +497,75 @@ async function main() {
   const aarogyaActual = await prisma.product.upsert({
     where: { slug: 'vitafit-aarogya' },
     update: {
+      subtitle: 'Traditional Herbal Wellness Blend',
+      positioning: 'Traditional herbal wellness blend.',
+      shortDescription:
+        'Our first launched ready-to-brew herbal Kadha blend of eight traditional ingredients with previous local selling experience — available in our local demonstration store.',
       longDescription:
-        'VitaFit Aarogya is an 8-ingredient general and seasonal wellness beverage concept. Currently in Development Stage pending supplier authentication, heavy-metal and purity assessment (specifically for Shilajit), regulatory eligibility confirmation, and packaging validation.',
+        'VitaFit Aarogya is our flagship launched product with previous local selling experience since our 2023 origins. Combining eight traditional ingredients (Varun, Punarnava, Gokshura, Shilajit, Tulsi, Cinnamon, Dry Ginger, and Black Pepper) in a convenient 5g pouch format. In this local environment, pack selection, cart, and simulated checkout are enabled; real commercial sales remain subject to applicable safety, Shilajit purity assessment, and Indian regulatory requirements.',
+      status: 'available_for_sale',
+      isDemoRecord: false,
     },
     create: {
       slug: 'vitafit-aarogya',
       name: 'VitaFit Aarogya',
       formulaCode: 'Formula 2',
-      subtitle: 'General & Seasonal Wellness Herbal Beverage Concept',
-      positioning:
-        'General and seasonal wellness herbal beverage concept combining 8 proposed botanicals and household spices.',
+      subtitle: 'Traditional Herbal Wellness Blend',
+      positioning: 'Traditional herbal wellness blend.',
       traditionalReference: 'Traditional Household Spices & Classical Botanicals',
       shortDescription:
-        'Proposed 5g pre-measured cotton muslin pouch combining Varun, Punarnava, Gokshura, Shilajit, Tulsi, Cinnamon, Dry Ginger, and Black Pepper.',
+        'Our first launched ready-to-brew herbal Kadha blend of eight traditional ingredients with previous local selling experience — available in our local demonstration store.',
       longDescription:
-        'VitaFit Aarogya is an 8-ingredient general and seasonal wellness beverage concept. Currently in Development Stage pending supplier authentication, heavy-metal and purity assessment (specifically for Shilajit), regulatory eligibility confirmation, and packaging validation.',
+        'VitaFit Aarogya is our flagship launched product with previous local selling experience since our 2023 origins. Combining eight traditional ingredients (Varun, Punarnava, Gokshura, Shilajit, Tulsi, Cinnamon, Dry Ginger, and Black Pepper) in a convenient 5g pouch format. In this local environment, pack selection, cart, and simulated checkout are enabled; real commercial sales remain subject to applicable safety, Shilajit purity assessment, and Indian regulatory requirements.',
       pouchWeightGrams: 5,
       brewingWaterMl: 150,
       brewingMinutesMin: 2,
       brewingMinutesMax: 3,
       pouchMaterial: 'Proposed untreated, unbleached food-contact-grade cotton muslin',
       themeAccent: 'ivory',
-      status: 'development_stage',
+      status: 'available_for_sale',
+      launchDate: null,
       isDemoRecord: false,
       safetyNotes:
-        'Shilajit requires dedicated assessment of purity, heavy-metal contamination, exact quantity, safety, and regulatory eligibility before commercialization. Aarogya is NOT a clinically proven immunity booster.',
-      storageNotes: 'Validated storage conditions and shelf life pending stability studies.',
+        'Shilajit requires dedicated assessment of purity, heavy-metal contamination, exact quantity, safety, and regulatory eligibility for commercial distribution. Aarogya is NOT a clinically proven immunity booster.',
+      storageNotes: 'Validated storage conditions and shelf life pending formal stability documentation.',
     },
   });
 
-  // 6. Separately Labeled Demonstration Products (for testing local e-commerce, cart, checkout & orders)
+  // Archive old duplicate demo-only slugs so the store cleanly shows our two products (Aarogya Launched + Shwas Coming Soon)
   const shwasDemo = await prisma.product.upsert({
     where: { slug: 'vitafit-shwas-demo' },
-    update: {},
+    update: { status: 'archived' },
     create: {
       slug: 'vitafit-shwas-demo',
-      name: 'VitaFit Shwas — Demonstration Pack',
-      formulaCode: 'DEMO RECORD • Formula 1',
-      subtitle: 'Local E-Commerce Sandbox Record (Not a Commercial Offering)',
-      positioning:
-        'Clearly labeled demonstration record used solely to test cart, checkout, coupon, inventory, and simulated order workflows offline.',
-      traditionalReference: 'Dashamoola–Katutraya Kashayam (Sandbox Test Record)',
-      shortDescription:
-        'DEMONSTRATION RECORD: Simulated pack sizes and test pricing to verify local shopping cart, coupons, and offline payment simulation.',
-      longDescription:
-        'This is a clearly marked Demonstration Record created for offline localhost e-commerce verification. Actual VitaFit Shwas commercial packs, prices, and inventory have not been released.',
-      pouchWeightGrams: 5,
-      brewingWaterMl: 150,
-      brewingMinutesMin: 2,
-      brewingMinutesMax: 3,
-      pouchMaterial: 'Proposed food-contact-grade cotton muslin (Demo Record)',
-      themeAccent: 'forest',
-      status: 'available_for_sale',
+      name: 'VitaFit Shwas — Legacy Demo',
+      formulaCode: 'ARCHIVED',
+      subtitle: 'Archived',
+      positioning: 'Archived',
+      shortDescription: 'Archived',
+      longDescription: 'Archived',
+      status: 'archived',
       isDemoRecord: true,
-      safetyNotes: 'DEMONSTRATION RECORD ONLY — Prices and stock are synthetic values for local workflow testing.',
-      storageNotes: 'Demonstration record.',
+      safetyNotes: 'Archived',
+      storageNotes: 'Archived',
     },
   });
 
   const aarogyaDemo = await prisma.product.upsert({
     where: { slug: 'vitafit-aarogya-demo' },
-    update: {},
+    update: { status: 'archived' },
     create: {
       slug: 'vitafit-aarogya-demo',
-      name: 'VitaFit Aarogya — Demonstration Pack',
-      formulaCode: 'DEMO RECORD • Formula 2',
-      subtitle: 'Local E-Commerce Sandbox Record (Not a Commercial Offering)',
-      positioning:
-        'Clearly labeled demonstration record used solely to test cart, checkout, coupon, inventory, and simulated order workflows offline.',
-      traditionalReference: '8-Ingredient Blend (Sandbox Test Record)',
-      shortDescription:
-        'DEMONSTRATION RECORD: Simulated pack sizes and test pricing to verify local shopping cart, coupons, and offline payment simulation.',
-      longDescription:
-        'This is a clearly marked Demonstration Record created for offline localhost e-commerce verification. Actual VitaFit Aarogya commercial packs, prices, and inventory have not been released.',
-      pouchWeightGrams: 5,
-      brewingWaterMl: 150,
-      brewingMinutesMin: 2,
-      brewingMinutesMax: 3,
-      pouchMaterial: 'Proposed food-contact-grade cotton muslin (Demo Record)',
-      themeAccent: 'ivory',
-      status: 'available_for_sale',
+      name: 'VitaFit Aarogya — Legacy Demo',
+      formulaCode: 'ARCHIVED',
+      subtitle: 'Archived',
+      positioning: 'Archived',
+      shortDescription: 'Archived',
+      longDescription: 'Archived',
+      status: 'archived',
       isDemoRecord: true,
-      safetyNotes: 'DEMONSTRATION RECORD ONLY — Prices and stock are synthetic values for local workflow testing.',
-      storageNotes: 'Demonstration record.',
+      safetyNotes: 'Archived',
+      storageNotes: 'Archived',
     },
   });
 
@@ -706,66 +698,60 @@ async function main() {
     },
   ]);
 
-  // Variants for Actual Products (price 0, unapproved, 0 stock)
+  // Variants for Shwas (Coming Soon — 0 price, unapproved, 0 stock)
   const packCounts = [5, 10, 20, 30] as const;
-  for (const [prefix, prod] of [
-    ['SHWAS', shwasActual],
-    ['AAROGYA', aarogyaActual],
-  ] as const) {
-    for (let idx = 0; idx < packCounts.length; idx++) {
-      const count = packCounts[idx];
-      const sku = `VF-${prefix}-${String(count).padStart(2, '0')}`;
-      const variant = await prisma.productVariant.upsert({
-        where: { sku },
-        update: {},
-        create: {
-          productId: prod.id,
-          sku,
-          label: `${count} Pouches (Configurable Concept)`,
-          pouchCount: count,
-          pricePaise: 0,
-          isFounderApproved: false,
-          isActive: true,
-          sortOrder: idx + 1,
-        },
-      });
-      await prisma.inventory.upsert({
-        where: { variantId: variant.id },
-        update: {},
-        create: { variantId: variant.id, stockQuantity: 0, reservedQuantity: 0 },
-      });
-    }
+  for (let idx = 0; idx < packCounts.length; idx++) {
+    const count = packCounts[idx];
+    const sku = `VF-SHWAS-${String(count).padStart(2, '0')}`;
+    const variant = await prisma.productVariant.upsert({
+      where: { sku },
+      update: { label: `${count} Pouches`, pricePaise: 0, isFounderApproved: false },
+      create: {
+        productId: shwasActual.id,
+        sku,
+        label: `${count} Pouches`,
+        pouchCount: count,
+        pricePaise: 0,
+        isFounderApproved: false,
+        isActive: true,
+        sortOrder: idx + 1,
+      },
+    });
+    await prisma.inventory.upsert({
+      where: { variantId: variant.id },
+      update: { stockQuantity: 0 },
+      create: { variantId: variant.id, stockQuantity: 0, reservedQuantity: 0 },
+    });
   }
 
-  // Variants for Demonstration Records (synthetic test prices & stock for offline e-commerce testing)
-  const demoPrices = { 5: 14900, 10: 27900, 20: 51900, 30: 74900 } as const;
-  for (const [prefix, prod] of [
-    ['SHWAS-DEMO', shwasDemo],
-    ['AAROGYA-DEMO', aarogyaDemo],
-  ] as const) {
-    for (let idx = 0; idx < packCounts.length; idx++) {
-      const count = packCounts[idx];
-      const sku = `VF-${prefix}-${String(count).padStart(2, '0')}`;
-      const variant = await prisma.productVariant.upsert({
-        where: { sku },
-        update: {},
-        create: {
-          productId: prod.id,
-          sku,
-          label: `${count} Pouches (Demo Test Pack)`,
-          pouchCount: count,
-          pricePaise: demoPrices[count],
-          isFounderApproved: true,
-          isActive: true,
-          sortOrder: idx + 1,
-        },
-      });
-      await prisma.inventory.upsert({
-        where: { variantId: variant.id },
-        update: {},
-        create: { variantId: variant.id, stockQuantity: 50, reservedQuantity: 0 },
-      });
-    }
+  // Variants for Aarogya (Launched in Local Demonstration Environment — configurable pricing & stock)
+  const aarogyaDemoPrices = { 5: 14900, 10: 27900, 20: 51900, 30: 74900 } as const;
+  for (let idx = 0; idx < packCounts.length; idx++) {
+    const count = packCounts[idx];
+    const sku = `VF-AAROGYA-${String(count).padStart(2, '0')}`;
+    const variant = await prisma.productVariant.upsert({
+      where: { sku },
+      update: {
+        label: `${count} Pouches`,
+        pricePaise: aarogyaDemoPrices[count],
+        isFounderApproved: true,
+      },
+      create: {
+        productId: aarogyaActual.id,
+        sku,
+        label: `${count} Pouches`,
+        pouchCount: count,
+        pricePaise: aarogyaDemoPrices[count],
+        isFounderApproved: true,
+        isActive: true,
+        sortOrder: idx + 1,
+      },
+    });
+    await prisma.inventory.upsert({
+      where: { variantId: variant.id },
+      update: { stockQuantity: 25 },
+      create: { variantId: variant.id, stockQuantity: 25, reservedQuantity: 0 },
+    });
   }
 
   // Demo Coupon for testing local checkout

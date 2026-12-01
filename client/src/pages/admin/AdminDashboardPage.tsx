@@ -3,16 +3,20 @@ import { Link, Navigate } from 'react-router-dom';
 import {
   BarChart3,
   BookOpen,
+  CalendarClock,
   Database,
   Download,
   Inbox,
   Leaf,
   MessageSquare,
   Package,
+  Plus,
+  Rocket,
   Settings,
   ShieldCheck,
   ShoppingCart,
   Tag,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
@@ -97,6 +101,11 @@ export function AdminDashboardPage() {
   const [postTitle, setPostTitle] = useState('');
   const [postExcerpt, setPostExcerpt] = useState('');
   const [postCat, setPostCat] = useState('Traditional Kadha Culture');
+  const [addingVariantForId, setAddingVariantForId] = useState<string | null>(null);
+  const [newVariantPouchCount, setNewVariantPouchCount] = useState(15);
+  const [newVariantPricePaise, setNewVariantPricePaise] = useState(39900);
+  const [newVariantStockQty, setNewVariantStockQty] = useState(20);
+  const [newVariantApproved, setNewVariantApproved] = useState(true);
   const [postStatus, setPostStatus] = useState<'draft' | 'published'>('published');
   const [postMd, setPostMd] = useState('');
 
@@ -166,6 +175,39 @@ export function AdminDashboardPage() {
     });
     await Promise.all([loadAdminData(), refreshCatalog()]);
     notify(`Updated product status to ${statusLabel(status)}.`, 'success');
+  };
+
+  const updateProductLaunchDate = async (productId: string, launchDate: string | null) => {
+    await apiRequest(`/admin/products/${productId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ launchDate }),
+    });
+    await Promise.all([loadAdminData(), refreshCatalog()]);
+    notify(launchDate ? 'Launch date updated.' : 'Launch date cleared.', 'success');
+  };
+
+  const addProductVariant = async (productId: string, slug: string) => {
+    const skuPrefix = slug.toUpperCase().replace(/[^A-Z0-9]+/g, '-');
+    await apiRequest(`/admin/products/${productId}/variants`, {
+      method: 'POST',
+      body: JSON.stringify({
+        sku: `${skuPrefix}-${newVariantPouchCount}-${Date.now().toString().slice(-4)}`,
+        label: `${newVariantPouchCount} Pouches`,
+        pouchCount: newVariantPouchCount,
+        pricePaise: newVariantPricePaise,
+        stockQuantity: newVariantStockQty,
+        isFounderApproved: newVariantApproved,
+      }),
+    });
+    setAddingVariantForId(null);
+    await Promise.all([loadAdminData(), refreshCatalog()]);
+    notify('Added pack size variant.', 'success');
+  };
+
+  const deactivateVariant = async (variantId: string) => {
+    await apiRequest(`/admin/variants/${variantId}`, { method: 'DELETE' });
+    await Promise.all([loadAdminData(), refreshCatalog()]);
+    notify('Pack size deactivated.', 'success');
   };
 
   const uploadProductPhoto = async (productId: string, file: File) => {
@@ -387,18 +429,50 @@ export function AdminDashboardPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
+                  {(p.status === 'coming_soon' || p.status === 'development_stage') && (
+                    <button
+                      type="button"
+                      onClick={() => updateProductStatus(p.id, 'available_for_sale')}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 text-white px-3 py-2 text-xs font-bold hover:bg-emerald-800 transition"
+                    >
+                      <Rocket className="w-3.5 h-3.5" aria-hidden="true" />
+                      Set Available Now
+                    </button>
+                  )}
+
                   <select
                     aria-label={`Status for ${p.name}`}
                     value={p.status}
                     onChange={(e) => updateProductStatus(p.id, e.target.value)}
                     className="rounded-xl border border-[var(--vf-border)] bg-[var(--vf-ivory-elevated)] px-3 py-2 text-xs font-semibold"
                   >
-                    <option value="development_stage">Development Stage</option>
                     <option value="coming_soon">Coming Soon</option>
-                    <option value="available_for_sale">Available for Sale</option>
+                    <option value="available_for_sale">Available for Sale (Launched)</option>
                     <option value="out_of_stock">Out of Stock</option>
+                    <option value="development_stage">Development Stage</option>
                     <option value="archived">Archived</option>
                   </select>
+
+                  <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)] px-3 py-1.5 text-xs">
+                    <CalendarClock className="w-3.5 h-3.5 text-[#B99A56]" aria-hidden="true" />
+                    <span className="text-[var(--vf-muted)]">Launch Date:</span>
+                    <input
+                      type="date"
+                      aria-label={`Launch date for ${p.name}`}
+                      value={p.launchDate ? p.launchDate.slice(0, 10) : ''}
+                      onChange={(e) => updateProductLaunchDate(p.id, e.target.value || null)}
+                      className="bg-transparent text-xs font-semibold outline-none"
+                    />
+                    {p.launchDate && (
+                      <button
+                        type="button"
+                        onClick={() => updateProductLaunchDate(p.id, null)}
+                        className="text-[11px] font-bold text-[#B99A56] hover:underline ml-1"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </label>
 
                   <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#12382A] text-[#F7F4EB] px-3 py-2 text-xs font-semibold cursor-pointer">
                     <Upload className="w-3.5 h-3.5 text-[#B99A56]" aria-hidden="true" />
@@ -419,7 +493,20 @@ export function AdminDashboardPage() {
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {p.variants.map((v) => (
                   <div key={v.id} className="rounded-xl border border-[var(--vf-border)] p-3.5 space-y-2 text-xs">
-                    <div className="font-semibold">{v.label}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-semibold">{v.label}</div>
+                      {p.variants.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => deactivateVariant(v.id)}
+                          aria-label={`Deactivate ${v.label}`}
+                          className="p-1 text-red-600 hover:bg-red-500/10 rounded"
+                          title="Deactivate pack size"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                     <div className="text-[var(--vf-muted)]">SKU: {v.sku}</div>
                     <div className="flex items-center justify-between">
                       <span>Price (paise):</span>
@@ -449,6 +536,75 @@ export function AdminDashboardPage() {
                     </label>
                   </div>
                 ))}
+
+                {addingVariantForId === p.id ? (
+                  <div className="rounded-xl border border-dashed border-[#B99A56] p-3.5 space-y-2 text-xs">
+                    <div className="font-semibold text-[#B99A56]">New Pack Size</div>
+                    <div className="flex items-center justify-between">
+                      <span>Pouches:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={newVariantPouchCount}
+                        onChange={(e) => setNewVariantPouchCount(Number(e.target.value))}
+                        className="w-20 rounded border border-[var(--vf-border)] px-2 py-1 text-right"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Price (paise):</span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newVariantPricePaise}
+                        onChange={(e) => setNewVariantPricePaise(Number(e.target.value))}
+                        className="w-20 rounded border border-[var(--vf-border)] px-2 py-1 text-right"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Stock:</span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newVariantStockQty}
+                        onChange={(e) => setNewVariantStockQty(Number(e.target.value))}
+                        className="w-20 rounded border border-[var(--vf-border)] px-2 py-1 text-right"
+                      />
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newVariantApproved}
+                        onChange={(e) => setNewVariantApproved(e.target.checked)}
+                      />
+                      <span>Founder Approved</span>
+                    </label>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => addProductVariant(p.id, p.slug)}
+                        className="flex-1 rounded-lg bg-[#12382A] text-[#F7F4EB] py-1.5 font-bold"
+                      >
+                        Save Pack
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAddingVariantForId(null)}
+                        className="px-2.5 rounded-lg border border-[var(--vf-border)]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAddingVariantForId(p.id)}
+                    className="rounded-xl border border-dashed border-[var(--vf-border)] hover:border-[#B99A56] p-4 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold text-[var(--vf-muted)] hover:text-[#B99A56] transition min-h-[140px]"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Add Pack Size
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -121,6 +121,13 @@ adminRouter.post('/products', async (req, res) => {
 
 adminRouter.patch('/products/:id', async (req, res) => {
   const b = req.body;
+  const parsedLaunchDate =
+    b.launchDate === null || b.launchDate === ''
+      ? null
+      : b.launchDate !== undefined
+        ? new Date(String(b.launchDate))
+        : undefined;
+
   const product = await prisma.product.update({
     where: { id: req.params.id },
     data: {
@@ -130,6 +137,7 @@ adminRouter.patch('/products/:id', async (req, res) => {
       ...(b.shortDescription !== undefined ? { shortDescription: sanitizePlainText(String(b.shortDescription)) } : {}),
       ...(b.longDescription !== undefined ? { longDescription: sanitizePlainText(String(b.longDescription)) } : {}),
       ...(b.status !== undefined ? { status: String(b.status) } : {}),
+      ...(parsedLaunchDate !== undefined ? { launchDate: parsedLaunchDate } : {}),
       ...(b.safetyNotes !== undefined ? { safetyNotes: sanitizePlainText(String(b.safetyNotes)) } : {}),
       ...(b.storageNotes !== undefined ? { storageNotes: sanitizePlainText(String(b.storageNotes)) } : {}),
     },
@@ -239,6 +247,14 @@ adminRouter.patch('/variants/:variantId', async (req, res) => {
     include: { inventory: true },
   });
   res.json({ variant: updated });
+});
+
+adminRouter.delete('/variants/:variantId', async (req, res) => {
+  await prisma.productVariant.update({
+    where: { id: req.params.variantId },
+    data: { isActive: false },
+  });
+  res.json({ ok: true });
 });
 
 // ---------------- INGREDIENTS ----------------

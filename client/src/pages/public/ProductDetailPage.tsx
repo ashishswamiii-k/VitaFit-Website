@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Bell,
+  CalendarClock,
   Heart,
   Minus,
   Plus,
@@ -13,11 +14,12 @@ import {
 import { apiRequest } from '../../services/api';
 import { useApp } from '../../context/AppContext';
 import type { FaqEntry, Product, ReviewRecord } from '../../types';
-import { formatPaise, statusLabel } from '../../utilities/format';
+import { formatDate, formatPaise, statusLabel } from '../../utilities/format';
 import { Dialog } from '../../components/ui/Dialog';
 import { AccordionList } from '../../components/ui/Accordion';
 import { StarDisplay } from '../../components/ui/StarRating';
 import { SkeletonCard } from '../../animations/MotionPrimitives';
+import { LeafMascotSvg } from '../../illustrations/BotanicalArt';
 
 export function ProductDetailPage({ forcedSlug }: { forcedSlug?: string }) {
   const params = useParams<{ slug: string }>();
@@ -48,11 +50,13 @@ export function ProductDetailPage({ forcedSlug }: { forcedSlug?: string }) {
   const [notifyName, setNotifyName] = useState('');
   const [notifyCity, setNotifyCity] = useState('');
   const [notifying, setNotifying] = useState(false);
+  const [waitlistDone, setWaitlistDone] = useState(false);
 
   useEffect(() => {
     setLoading(true);
     setActiveImageIdx(0);
     setQty(1);
+    setWaitlistDone(false);
     apiRequest<{ product: Product; reviews: ReviewRecord[] }>(`/products/${slug}`)
       .then((res) => {
         setProduct(res.product);
@@ -95,8 +99,7 @@ export function ProductDetailPage({ forcedSlug }: { forcedSlug?: string }) {
     product.status === 'available_for_sale' &&
     Boolean(selectedVariant?.isFounderApproved) &&
     (selectedVariant?.pricePaise ?? 0) > 0 &&
-    stockAvailable > 0 &&
-    (settings?.appMode !== 'local_demonstration' || product.isDemoRecord);
+    stockAvailable > 0;
 
   const handleAdd = (goCheckout: boolean) => {
     if (!canPurchase || !selectedVariant) return;
@@ -132,6 +135,7 @@ export function ProductDetailPage({ forcedSlug }: { forcedSlug?: string }) {
       setNotifyEmail('');
       setNotifyName('');
       setNotifyCity('');
+      setWaitlistDone(true);
       notify(`Registered launch notification interest for ${product.name}.`, 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Unable to register interest.', 'error');
@@ -207,20 +211,59 @@ export function ProductDetailPage({ forcedSlug }: { forcedSlug?: string }) {
         {/* Info & Pack Configurator */}
         <div className="lg:col-span-6 space-y-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[#12382A] text-[#B99A56] px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
-              {product.isDemoRecord ? 'Demo Test Pack' : 'Ready-to-Brew Kadha'}
-            </span>
-            <span className="rounded-full border border-[var(--vf-border)] px-3.5 py-1 text-xs font-semibold">
-              {statusLabel(product.status)}
-            </span>
+            {product.status === 'available_for_sale' ? (
+              <>
+                <span className="rounded-full bg-[#12382A] text-[#B99A56] px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
+                  {product.slug === 'vitafit-aarogya' ? 'Our First Launched Product' : 'Ready-to-Brew Kadha'}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#12382A] text-[#F7F4EB] px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 vf-launch-dot" aria-hidden="true" />
+                  Launched • Available Now
+                </span>
+              </>
+            ) : product.status === 'coming_soon' ? (
+              <>
+                <span className="rounded-full bg-[#12382A] text-[#B99A56] px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
+                  Upcoming Herbal Blend
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B99A56]/20 border border-[#B99A56]/50 text-[#12382A] dark:text-[#F7F4EB] px-3.5 py-1 text-xs font-bold uppercase tracking-wider vf-shimmer-gold">
+                  Launching Soon
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="rounded-full bg-[#12382A] text-[#B99A56] px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
+                  Ready-to-Brew Kadha
+                </span>
+                <span className="rounded-full border border-[var(--vf-border)] px-3.5 py-1 text-xs font-semibold">
+                  {statusLabel(product.status)}
+                </span>
+              </>
+            )}
+            {product.launchDate && product.status !== 'available_for_sale' && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#B99A56]/40 px-3 py-1 text-xs font-semibold text-[#12382A] dark:text-[#F7F4EB]">
+                <CalendarClock className="w-3.5 h-3.5 text-[#B99A56]" aria-hidden="true" />
+                Target Launch: {formatDate(product.launchDate)}
+              </span>
+            )}
           </div>
 
           <div>
             <h1 className="font-serif-editorial text-4xl sm:text-5xl font-semibold">{product.name}</h1>
             <p className="text-sm font-semibold uppercase tracking-wider text-[#82977B] mt-1">{product.subtitle}</p>
+            {product.positioning && (
+              <p className="text-xs font-medium text-[#B99A56] mt-1">{product.positioning}</p>
+            )}
           </div>
 
           <p className="text-sm sm:text-base text-[var(--vf-muted)] leading-relaxed">{product.longDescription}</p>
+
+          {product.slug === 'vitafit-aarogya' && product.status === 'available_for_sale' && (
+            <div className="rounded-2xl border border-[#B99A56]/40 bg-[#82977B]/10 p-4 text-xs leading-relaxed">
+              <span className="font-bold text-[#12382A] dark:text-[#F7F4EB]">Flagship Launched Blend: </span>
+              VitaFit Aarogya builds on our previous local selling experience in ready-to-brew herbal Kadha. Prices and stock are configurable in this local demonstration environment; real commercial sales remain subject to applicable safety and regulatory requirements.
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
             <div className="vf-card p-3.5">
@@ -314,46 +357,82 @@ export function ProductDetailPage({ forcedSlug }: { forcedSlug?: string }) {
                   Buy Now (Demo)
                 </button>
               </div>
+              <p className="text-[11px] font-medium text-[var(--vf-muted)]">
+                DEMONSTRATION — NO REAL PAYMENT. Orders placed locally connect directly with inventory &amp; order tracking.
+              </p>
             </div>
           ) : (
             <div id="notify" className="rounded-2xl border border-[#B99A56]/50 bg-[#82977B]/12 p-5 space-y-3">
-              <div className="flex items-start gap-2.5">
-                <Bell className="w-5 h-5 text-[#B99A56] shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <h2 className="font-serif-editorial text-2xl font-semibold">Purchasing Disabled — Development Stage</h2>
-                  <p className="text-xs text-[var(--vf-muted)] mt-1">
-                    {product.isDemoRecord
-                      ? 'Checkout is currently locked in Pre-Launch Mode.'
-                      : 'Actual VitaFit formulations cannot be purchased until safety, purity, and regulatory clearances are completed. Register below for launch notifications, or visit Shop for Demonstration Test Packs.'}
-                  </p>
+              {waitlistDone ? (
+                <div className="flex flex-col sm:flex-row items-center gap-4 py-2">
+                  <LeafMascotSvg mood="happy" className="w-16 h-16 shrink-0" />
+                  <div className="space-y-1 text-center sm:text-left">
+                    <h2 className="font-serif-editorial text-2xl font-semibold">You&apos;re on the Waitlist!</h2>
+                    <p className="text-xs text-[var(--vf-muted)]">
+                      We have saved your notification request for {product.name} locally.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setWaitlistDone(false)}
+                      className="text-xs font-bold text-[#B99A56] hover:underline pt-1"
+                    >
+                      Register another email
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <form onSubmit={handleNotifySubmit} className="grid sm:grid-cols-3 gap-2.5 pt-1">
-                <input
-                  type="text"
-                  value={notifyName}
-                  onChange={(e) => setNotifyName(e.target.value)}
-                  placeholder="Your Name"
-                  aria-label="Your Name"
-                  className="rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)] px-3.5 py-2.5 text-xs"
-                />
-                <input
-                  type="email"
-                  required
-                  value={notifyEmail}
-                  onChange={(e) => setNotifyEmail(e.target.value)}
-                  placeholder="Email Address *"
-                  aria-label="Email Address"
-                  className="rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)] px-3.5 py-2.5 text-xs"
-                />
-                <button
-                  type="submit"
-                  disabled={notifying}
-                  className="rounded-xl bg-[#12382A] text-[#F7F4EB] px-4 py-2.5 text-xs font-bold hover:bg-[#0F261A] transition"
-                >
-                  {notifying ? 'Saving...' : 'Notify Me'}
-                </button>
-              </form>
+              ) : (
+                <>
+                  <div className="flex items-start gap-2.5">
+                    <Bell className="w-5 h-5 text-[#B99A56] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <h2 className="font-serif-editorial text-2xl font-semibold">
+                        {product.status === 'coming_soon'
+                          ? 'Launching Soon — Join the Waitlist'
+                          : product.status === 'available_for_sale'
+                            ? 'Selected Pack Temporarily Unavailable'
+                            : 'Purchasing Disabled — Development Stage'}
+                      </h2>
+                      <p className="text-xs text-[var(--vf-muted)] mt-1">
+                        {product.status === 'coming_soon'
+                          ? `${product.name} is an upcoming herbal wellness blend. Register below to be notified as soon as it becomes available.${
+                              product.launchDate ? ` Target Launch: ${formatDate(product.launchDate)}.` : ''
+                            }`
+                          : product.status === 'available_for_sale'
+                            ? isPreLaunch
+                              ? 'Checkout is currently paused in Pre-Launch Mode. Leave your details to receive availability updates.'
+                              : 'This pack size currently has 0 local demonstration stock or is pending founder pricing approval. Choose another pack size or register for alerts.'
+                            : 'This formulation is currently in development. Register below to be notified once it becomes available.'}
+                      </p>
+                    </div>
+                  </div>
+                  <form onSubmit={handleNotifySubmit} className="grid sm:grid-cols-3 gap-2.5 pt-1">
+                    <input
+                      type="text"
+                      value={notifyName}
+                      onChange={(e) => setNotifyName(e.target.value)}
+                      placeholder="Your Name"
+                      aria-label="Your Name"
+                      className="rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)] px-3.5 py-2.5 text-xs"
+                    />
+                    <input
+                      type="email"
+                      required
+                      value={notifyEmail}
+                      onChange={(e) => setNotifyEmail(e.target.value)}
+                      placeholder="Email Address *"
+                      aria-label="Email Address"
+                      className="rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)] px-3.5 py-2.5 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={notifying}
+                      className="rounded-xl bg-[#12382A] text-[#F7F4EB] px-4 py-2.5 text-xs font-bold hover:bg-[#0F261A] transition"
+                    >
+                      {notifying ? 'Saving...' : 'Notify Me'}
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           )}
 

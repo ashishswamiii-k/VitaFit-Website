@@ -10,8 +10,9 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
   let customerCookie = '';
   let adminCookie = '';
   let recoveryCode = '';
-  let demoVariantId = '';
-  let actualShwasVariantId = '';
+  let aarogyaVariantId = '';
+  let shwasId = '';
+  let shwasVariantId = '';
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -36,29 +37,30 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
     const prodRes = await request(app).get('/api/products');
     expect(prodRes.status).toBe(200);
     const products = prodRes.body.products as Array<{
+      id: string;
       slug: string;
       status: string;
+      launchDate: string | null;
       isDemoRecord: boolean;
       ingredients: unknown[];
-      variants: Array<{ id: string }>;
+      variants: Array<{ id: string; pouchCount: number }>;
     }>;
 
     const shwas = products.find((p) => p.slug === 'vitafit-shwas');
     const aarogya = products.find((p) => p.slug === 'vitafit-aarogya');
-    const shwasDemo = products.find((p) => p.slug === 'vitafit-shwas-demo');
 
     expect(shwas).toBeDefined();
-    expect(shwas!.status).toBe('development_stage');
+    expect(shwas!.status).toBe('coming_soon');
+    expect(shwas!.launchDate).toBeNull();
     expect(shwas!.ingredients.length).toBe(14);
-    actualShwasVariantId = shwas!.variants[0].id;
+    shwasId = shwas!.id;
+    shwasVariantId = shwas!.variants[0].id;
 
     expect(aarogya).toBeDefined();
-    expect(aarogya!.status).toBe('development_stage');
+    expect(aarogya!.status).toBe('available_for_sale');
     expect(aarogya!.ingredients.length).toBe(8);
-
-    expect(shwasDemo).toBeDefined();
-    expect(shwasDemo!.isDemoRecord).toBe(true);
-    demoVariantId = shwasDemo!.variants[0].id;
+    expect(aarogya!.variants.length).toBeGreaterThanOrEqual(4);
+    aarogyaVariantId = aarogya!.variants[0].id;
 
     const ingRes = await request(app).get('/api/ingredients');
     expect(ingRes.status).toBe(200);
@@ -100,7 +102,7 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
     customerCookie = login.headers['set-cookie']?.[0] || '';
   });
 
-  it('Blocks purchasing actual Development Stage product on backend', async () => {
+  it('Blocks purchasing Coming Soon Shwas product on backend', async () => {
     const blocked = await request(app)
       .post('/api/checkout')
       .set('Cookie', customerCookie)
@@ -116,15 +118,15 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
           state: 'Rajasthan',
           country: 'India',
         },
-        items: [{ variantId: actualShwasVariantId, quantity: 1 }],
+        items: [{ variantId: shwasVariantId, quantity: 1 }],
         paymentMethod: 'simulated_upi',
         idempotencyKey: `idem-block-${Date.now()}`,
       });
     expect(blocked.status).toBe(400);
-    expect(blocked.body.error).toMatch(/development_stage|not approved/i);
+    expect(blocked.body.error).toMatch(/coming_soon|development_stage|not approved/i);
   });
 
-  it('Processes demonstration checkout, coupon validation, payment failure retry, and payment success', async () => {
+  it('Processes Aarogya demonstration checkout, coupon validation, payment failure retry, and payment success', async () => {
     const couponCheck = await request(app).post('/api/coupons/validate').send({
       code: 'VITAFITDEMO10',
       subtotalPaise: 20000,
@@ -148,7 +150,7 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
           state: 'Rajasthan',
           country: 'India',
         },
-        items: [{ variantId: demoVariantId, quantity: 1 }],
+        items: [{ variantId: aarogyaVariantId, quantity: 1 }],
         couponCode: 'VITAFITDEMO10',
         paymentMethod: 'simulated_upi',
         idempotencyKey: `idem-demo-${Date.now()}`,
@@ -182,9 +184,9 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
 
     // Clean up test order & restore stock
     await prisma.order.delete({ where: { id: orderId } });
-    const inv = await prisma.inventory.findUnique({ where: { variantId: demoVariantId } });
+    const inv = await prisma.inventory.findUnique({ where: { variantId: aarogyaVariantId } });
     if (inv) {
-      await prisma.inventory.update({ where: { id: inv.id }, data: { stockQuantity: 50 } });
+      await prisma.inventory.update({ where: { id: inv.id }, data: { stockQuantity: 25 } });
     }
   });
 
@@ -213,7 +215,22 @@ describe('VitaFit 3.0 Offline API & SQLite Integration', () => {
 
     const overview = await request(app).get('/api/admin/overview').set('Cookie', adminCookie);
     expect(overview.status).toBe(200);
-    expect(overview.body.metrics.totalProducts).toBeGreaterThanOrEqual(4);
+    expect(overview.body.metrics.totalProducts).toBeGreaterThanOrEqual(2);
+
+    // Verify admin can set and clear optional launchDate on Shwas
+    const setDate = await request(app)
+      .patch(`/api/admin/products/${shwasId}`)
+      .set('Cookie', adminCookie)
+      .send({ launchDate: '2027-01-15' });
+    expect(setDate.status).toBe(200);
+    expect(setDate.body.product.launchDate).toBeTruthy();
+
+    const clearDate = await request(app)
+      .patch(`/api/admin/products/${shwasId}`)
+      .set('Cookie', adminCookie)
+      .send({ launchDate: null });
+    expect(clearDate.status).toBe(200);
+    expect(clearDate.body.product.launchDate).toBeNull();
 
     const backupRes = await request(app).post('/api/admin/backups').set('Cookie', adminCookie);
     expect(backupRes.status).toBe(201);

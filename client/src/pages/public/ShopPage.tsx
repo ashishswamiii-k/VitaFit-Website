@@ -18,14 +18,14 @@ export function ShopPage() {
   } = useApp();
 
   const [query, setQuery] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'concept' | 'demo'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'available_for_sale' | 'coming_soon'>('all');
   const [sortBy, setSortBy] = useState<'default' | 'name' | 'ingredients'>('default');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = products.filter((p) => {
-      if (filterType === 'concept' && p.isDemoRecord) return false;
-      if (filterType === 'demo' && !p.isDemoRecord) return false;
+      if (filterType === 'available_for_sale' && p.status !== 'available_for_sale') return false;
+      if (filterType === 'coming_soon' && p.status !== 'coming_soon' && p.status !== 'development_stage') return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -35,7 +35,12 @@ export function ShopPage() {
     });
     if (sortBy === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sortBy === 'ingredients') return [...list].sort((a, b) => b.ingredients.length - a.ingredients.length);
-    return list;
+    // Default: Launched (available_for_sale) products first for primary visibility
+    return [...list].sort((a, b) => {
+      if (a.status === 'available_for_sale' && b.status !== 'available_for_sale') return -1;
+      if (b.status === 'available_for_sale' && a.status !== 'available_for_sale') return 1;
+      return 0;
+    });
   }, [products, filterType, query, sortBy]);
 
   const recentlyViewed = products.filter((p) => recentlyViewedIds.includes(p.id));
@@ -50,7 +55,7 @@ export function ShopPage() {
             VitaFit Formulations
           </h1>
           <p className="text-sm text-[var(--vf-muted)] mt-2 max-w-2xl">
-            VitaFit Shwas and VitaFit Aarogya are currently in <strong>Development Stage</strong> with commercial purchasing disabled until safety and regulatory validations are complete.
+            <strong>VitaFit Aarogya</strong> is our first launched product with previous local selling experience (local demonstration ordering enabled). <strong>VitaFit Shwas</strong> is launching soon.
           </p>
         </div>
 
@@ -79,7 +84,7 @@ export function ShopPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {(['all', 'concept', 'demo'] as const).map((tab) => (
+          {(['all', 'available_for_sale', 'coming_soon'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
@@ -90,7 +95,7 @@ export function ShopPage() {
                   : 'border border-[var(--vf-border)] text-[var(--vf-muted)]'
               }`}
             >
-              {tab === 'all' ? 'All Entries' : tab === 'concept' ? 'Actual Concepts' : 'Demo Test Packs'}
+              {tab === 'all' ? 'All Products' : tab === 'available_for_sale' ? 'Launched / Available Now' : 'Launching Soon'}
             </button>
           ))}
 
@@ -139,15 +144,16 @@ export function ShopPage() {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-                      <span
-                        className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                          product.isDemoRecord
-                            ? 'bg-[#B99A56] text-[#0F261A]'
-                            : 'bg-[#0F261A]/90 text-[#F7F4EB]'
-                        }`}
-                      >
-                        {product.isDemoRecord ? 'DEMO TEST PACK' : statusLabel(product.status)}
-                      </span>
+                      {product.status === 'available_for_sale' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#12382A] text-[#F7F4EB] px-3 py-1 text-[11px] font-bold">
+                          <span className="w-2 h-2 rounded-full bg-[#82977B] vf-launch-dot" aria-hidden="true" />
+                          Launched • Available Now
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[#0F261A]/90 border border-[#B99A56]/50 text-[#F7E8B5] vf-shimmer-gold px-3 py-1 text-[11px] font-bold">
+                          {statusLabel(product.status)}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -230,7 +236,7 @@ export function ShopPage() {
                       className="inline-flex items-center gap-2 rounded-full bg-[#B99A56] text-[#0F261A] px-5 py-2.5 text-sm font-bold hover:bg-[#cbb070] transition"
                     >
                       <ShoppingBag className="w-4 h-4" aria-hidden="true" />
-                      Add Demo Pack
+                      Add to Cart
                     </button>
                   ) : (
                     <Link
@@ -238,7 +244,7 @@ export function ShopPage() {
                       className="inline-flex items-center gap-1.5 rounded-full bg-[#12382A] text-[#F7F4EB] px-5 py-2.5 text-sm font-semibold"
                     >
                       <Sparkles className="w-4 h-4 text-[#B99A56]" aria-hidden="true" />
-                      Join Waitlist
+                      Notify Me
                     </Link>
                   )}
                 </div>

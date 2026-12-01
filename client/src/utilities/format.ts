@@ -46,10 +46,21 @@ export function formatDateTime(iso?: string | null): string {
 }
 
 export function statusLabel(status: string): string {
-  return status
-    .split('_')
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join(' ');
+  switch (status) {
+    case 'available_for_sale':
+      return 'Available Now';
+    case 'coming_soon':
+      return 'Launching Soon';
+    case 'development_stage':
+      return 'Development Stage';
+    case 'out_of_stock':
+      return 'Out of Stock';
+    default:
+      return status
+        .split('_')
+        .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+        .join(' ');
+  }
 }
 
 export function renderSafeMarkdown(markdown: string): string {

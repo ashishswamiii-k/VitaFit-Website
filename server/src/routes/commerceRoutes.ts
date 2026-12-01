@@ -183,11 +183,6 @@ commerceRouter.post('/checkout', async (req, res) => {
         if (!variant.isFounderApproved || variant.pricePaise <= 0) {
           throw new Error(`Variant ${variant.label} is not approved for sale.`);
         }
-        if (settings.appMode === 'local_demonstration' && !variant.product.isDemoRecord) {
-          throw new Error(
-            `Actual formulation "${variant.product.name}" cannot be purchased in Demonstration Mode. Use clearly labeled Demonstration Records for offline cart testing.`
-          );
-        }
         const available = (variant.inventory?.stockQuantity ?? 0) - (variant.inventory?.reservedQuantity ?? 0);
         if (!variant.inventory || available < item.quantity) {
           throw new Error(`Insufficient stock for ${variant.product.name} (${variant.label}).`);

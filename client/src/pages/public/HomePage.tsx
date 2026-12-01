@@ -19,11 +19,13 @@ import { useApp } from '../../context/AppContext';
 import { apiRequest } from '../../services/api';
 import type { FaqEntry, Ingredient, ReviewRecord } from '../../types';
 import { EditorialReveal, MagneticButton, TiltFrame } from '../../animations/MotionPrimitives';
+import { StackedPanel, StackedScrollGroup } from '../../animations/StackedScrollGroup';
 import { BotanicalLineLeaf, FloatingBotanicalBackdrop, LeafMascotSvg } from '../../illustrations/BotanicalArt';
 import { InteractiveBrewing } from '../../components/InteractiveBrewing';
 import { AccordionList } from '../../components/ui/Accordion';
+import { Dialog } from '../../components/ui/Dialog';
 import { StarDisplay } from '../../components/ui/StarRating';
-import { statusLabel } from '../../utilities/format';
+import { formatDate, formatPaise, statusLabel } from '../../utilities/format';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -45,9 +47,17 @@ export function HomePage() {
   const { products, settings, wishlistIds, toggleWishlist, notify } = useApp();
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
-  const [activeIngTab, setActiveIngTab] = useState<'vitafit-shwas' | 'vitafit-aarogya'>('vitafit-shwas');
+  const [activeIngTab, setActiveIngTab] = useState<'vitafit-aarogya' | 'vitafit-shwas'>('vitafit-aarogya');
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
+
+  // Shwas Notify Me modal state on Homepage
+  const [notifyModalOpen, setNotifyModalOpen] = useState(false);
+  const [notifyName, setNotifyName] = useState('');
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [notifyCity, setNotifyCity] = useState('');
+  const [notifySuccess, setNotifySuccess] = useState(false);
+  const [notifyLoading, setNotifyLoading] = useState(false);
 
   const timelineRef = useRef<HTMLDivElement>(null);
 
@@ -120,9 +130,37 @@ export function HomePage() {
     }
   };
 
+  const handleShwasNotifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shwas) return;
+    setNotifyLoading(true);
+    try {
+      await apiRequest('/waitlist', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: notifyEmail,
+          fullName: notifyName,
+          city: notifyCity,
+          productId: shwas.id,
+          interestType: 'shwas_launch_notify',
+        }),
+      });
+      setNotifySuccess(true);
+      setNotifyEmail('');
+      setNotifyName('');
+      setNotifyCity('');
+      notify('Registered for VitaFit Shwas launch updates!', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to register.', 'error');
+    } finally {
+      setNotifyLoading(false);
+    }
+  };
+
   return (
-    <div>
+    <StackedScrollGroup>
       {/* SECTION 1: CINEMATIC HERO */}
+      <StackedPanel index={0} surfaceClass="bg-[#0F261A]" shadow={false}>
       <section className="relative overflow-hidden bg-[#0F261A] text-[#F7F4EB] pt-14 pb-20 lg:py-24">
         <FloatingBotanicalBackdrop />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-center relative z-10">
@@ -204,137 +242,211 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </StackedPanel>
 
-      {/* SECTION 2: PRODUCT COLLECTION (SHWAS & AAROGYA DISTINCT IDENTITIES) */}
+      {/* SECTION 2: PRODUCT COLLECTION (AAROGYA LAUNCHED FIRST + SHWAS LAUNCHING SOON) */}
+      <StackedPanel index={1} surfaceClass="bg-[var(--vf-ivory)]">
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20" aria-labelledby="collection-heading">
         <EditorialReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
             <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#82977B]">
-              ONE CONCEPT • TWO PROPOSED VARIANTS
+              LAUNCHED & UPCOMING FORMULATIONS
             </span>
             <h2 id="collection-heading" className="font-serif-editorial text-4xl sm:text-5xl font-semibold mt-2">
               The VitaFit Collection
             </h2>
           </div>
           <p className="text-sm text-[var(--vf-muted)] max-w-md">
-            Both core formulations are currently in Development Stage until safety, purity, and regulatory validations are complete.
+            <strong>VitaFit Aarogya</strong> is our flagship launched product with previous local selling experience. <strong>VitaFit Shwas</strong> is launching soon.
           </p>
         </EditorialReveal>
 
         <div className="grid lg:grid-cols-2 gap-8">
-          {/* Shwas — Forest Green & Gold */}
-          {shwas && (
-            <EditorialReveal>
-              <article className="h-full rounded-3xl bg-[#12382A] text-[#F7F4EB] border border-[#B99A56]/40 p-7 sm:p-9 flex flex-col justify-between shadow-xl">
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-[#0F261A] border border-[#B99A56]/40 px-3 py-1 text-xs font-semibold text-[#B99A56]">
-                      {statusLabel(shwas.status)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleWishlist(shwas.id)}
-                      aria-label={`Save ${shwas.name} to wishlist`}
-                      className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition"
-                    >
-                      <Heart
-                        className={`w-4 h-4 ${wishlistIds.includes(shwas.id) ? 'fill-[#B99A56] text-[#B99A56]' : ''}`}
-                        aria-hidden="true"
+          {/* Primary Visibility: VitaFit Aarogya — Launched Product (Warm Ivory, Sage & Gold) */}
+          {aarogya && (() => {
+            const firstApproved = aarogya.variants.find((v) => v.isFounderApproved && v.pricePaise > 0);
+            const isLaunched = aarogya.status === 'available_for_sale';
+            return (
+              <EditorialReveal>
+                <article className="h-full rounded-3xl bg-[#FCFBF7] dark:bg-[#183324] text-[#242822] dark:text-[#F7F4EB] border-2 border-[#B99A56]/60 p-7 sm:p-9 flex flex-col justify-between shadow-xl">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-[#12382A] text-[#F7F4EB] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider">
+                          <span className="w-2 h-2 rounded-full bg-[#82977B] vf-launch-dot" aria-hidden="true" />
+                          OUR FIRST LAUNCHED PRODUCT
+                        </span>
+                        <span className="rounded-full bg-[#82977B]/20 border border-[#82977B]/40 px-3 py-1 text-[11px] font-semibold text-[#12382A] dark:text-[#B99A56]">
+                          {isLaunched ? 'Launched • Available Now' : statusLabel(aarogya.status)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(aarogya.id)}
+                        aria-label={`Save ${aarogya.name} to wishlist`}
+                        className="p-2 rounded-full bg-[#82977B]/15 hover:bg-[#82977B]/25 transition"
+                      >
+                        <Heart
+                          className={`w-4 h-4 ${wishlistIds.includes(aarogya.id) ? 'fill-[#B99A56] text-[#B99A56]' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+
+                    <div className="mt-5 rounded-2xl overflow-hidden border border-[#82977B]/30">
+                      <img
+                        src={aarogya.images[0]?.url || '/images/original/box-from-outside.jpg'}
+                        alt={aarogya.images[0]?.altText || aarogya.name}
+                        className="w-full h-56 object-cover"
                       />
-                    </button>
+                    </div>
+
+                    <div className="mt-6 flex items-baseline justify-between gap-3">
+                      <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#B99A56]">
+                        {aarogya.name}
+                      </span>
+                      {firstApproved && (
+                        <span className="text-sm font-semibold text-[#12382A] dark:text-[#B99A56]">
+                          From {formatPaise(firstApproved.pricePaise)}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif-editorial text-3xl sm:text-4xl font-semibold mt-1">
+                      Tradition in Every Sip.
+                    </h3>
+                    <p className="text-sm text-[var(--vf-muted)] mt-3 leading-relaxed">
+                      A distinctive blend of eight traditional ingredients, bringing Indian herbal wellness into a convenient ready-to-brew format.
+                    </p>
+                    <p className="text-xs text-[#82977B] font-medium mt-2">
+                      Backed by our early physical prototypes and previous local selling experience.
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-full bg-[#82977B]/15 px-3 py-1">8 Traditional Ingredients</span>
+                      <span className="rounded-full bg-[#82977B]/15 px-3 py-1">5g Proposed Pouch</span>
+                      <span className="rounded-full bg-[#82977B]/15 px-3 py-1">5 / 10 / 20 / 30 Packs</span>
+                    </div>
                   </div>
 
-                  <div className="mt-5 rounded-2xl overflow-hidden border border-white/15">
-                    <img
-                      src={shwas.images[0]?.url || '/images/original/item-inside-box.jpg'}
-                      alt={shwas.images[0]?.altText || shwas.name}
-                      className="w-full h-56 object-cover"
-                    />
-                  </div>
-
-                  <h3 className="font-serif-editorial text-3xl sm:text-4xl font-semibold mt-6">{shwas.name}</h3>
-                  <p className="text-xs uppercase tracking-[0.2em] text-[#B99A56] mt-1">{shwas.subtitle}</p>
-                  <p className="text-sm text-[#F7F4EB]/82 mt-4 leading-relaxed">{shwas.shortDescription}</p>
-
-                  <div className="mt-5 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-full bg-[#0F261A] px-3 py-1">14 Reference Herbs</span>
-                    <span className="rounded-full bg-[#0F261A] px-3 py-1">Dashamoola + Trikatu + Vasa</span>
-                    <span className="rounded-full bg-[#0F261A] px-3 py-1">5g Proposed Pouch</span>
-                  </div>
-                </div>
-
-                <div className="mt-8 pt-5 border-t border-white/12 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[#F7F4EB]/70">Commercial pricing pending validation</span>
-                  <Link
-                    to={`/products/${shwas.slug}`}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#B99A56] text-[#0F261A] px-5 py-2.5 text-sm font-bold hover:bg-[#cbb070] transition"
-                  >
-                    Explore Shwas
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            </EditorialReveal>
-          )}
-
-          {/* Aarogya — Warm Ivory, Sage & Gold */}
-          {aarogya && (
-            <EditorialReveal delay={0.1}>
-              <article className="h-full rounded-3xl bg-[#FCFBF7] dark:bg-[#183324] text-[#242822] dark:text-[#F7F4EB] border border-[#82977B]/50 p-7 sm:p-9 flex flex-col justify-between shadow-xl">
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-[#82977B]/20 border border-[#82977B]/40 px-3 py-1 text-xs font-semibold text-[#12382A] dark:text-[#B99A56]">
-                      {statusLabel(aarogya.status)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleWishlist(aarogya.id)}
-                      aria-label={`Save ${aarogya.name} to wishlist`}
-                      className="p-2 rounded-full bg-[#82977B]/15 hover:bg-[#82977B]/25 transition"
+                  <div className="mt-8 pt-5 border-t border-[var(--vf-border)] flex flex-wrap items-center gap-3">
+                    <Link
+                      to={`/products/${aarogya.slug}`}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#12382A] text-[#F7F4EB] px-6 py-2.5 text-sm font-bold hover:bg-[#0F261A] transition"
                     >
-                      <Heart
-                        className={`w-4 h-4 ${wishlistIds.includes(aarogya.id) ? 'fill-[#B99A56] text-[#B99A56]' : ''}`}
-                        aria-hidden="true"
+                      Shop Aarogya
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/ingredients?q=Tulsi"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#12382A]/30 dark:border-[#B99A56]/40 px-5 py-2.5 text-sm font-semibold hover:border-[#B99A56] transition"
+                    >
+                      Explore Ingredients
+                    </Link>
+                  </div>
+                </article>
+              </EditorialReveal>
+            );
+          })()}
+
+          {/* VitaFit Shwas — Launching Soon (Forest Green & Gold) */}
+          {shwas && (() => {
+            const isShwasLive = shwas.status === 'available_for_sale';
+            return (
+              <EditorialReveal delay={0.1}>
+                <article className="h-full rounded-3xl bg-[#12382A] text-[#F7F4EB] border border-[#B99A56]/40 p-7 sm:p-9 flex flex-col justify-between shadow-xl">
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`rounded-full border border-[#B99A56]/50 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#F7E8B5] ${
+                          isShwasLive ? 'bg-[#0F261A]' : 'vf-shimmer-gold'
+                        }`}
+                      >
+                        {isShwasLive ? 'Available Now' : 'LAUNCHING SOON'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(shwas.id)}
+                        aria-label={`Save ${shwas.name} to wishlist`}
+                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition"
+                      >
+                        <Heart
+                          className={`w-4 h-4 ${wishlistIds.includes(shwas.id) ? 'fill-[#B99A56] text-[#B99A56]' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+
+                    <div className="mt-5 rounded-2xl overflow-hidden border border-white/15">
+                      <img
+                        src={shwas.images[0]?.url || '/images/original/item-inside-box.jpg'}
+                        alt={shwas.images[0]?.altText || shwas.name}
+                        className="w-full h-56 object-cover"
                       />
-                    </button>
+                    </div>
+
+                    <div className="mt-6 flex items-baseline justify-between gap-3">
+                      <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#B99A56]">
+                        {shwas.name}
+                      </span>
+                      {shwas.launchDate && !isShwasLive && (
+                        <span className="text-xs text-[#B99A56]">
+                          Target Launch: {formatDate(shwas.launchDate)}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif-editorial text-3xl sm:text-4xl font-semibold mt-1">
+                      A New Chapter in Traditional Wellness.
+                    </h3>
+                    <p className="text-sm text-[#F7F4EB]/82 mt-3 leading-relaxed">
+                      Discover our upcoming herbal wellness blend inspired by the traditional Dashamoola–Katutraya Kashayam formulation.
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-full bg-[#0F261A] px-3 py-1">14 Reference Herbs</span>
+                      <span className="rounded-full bg-[#0F261A] px-3 py-1">Dashamoola + Trikatu + Vasa</span>
+                      <span className="rounded-full bg-[#0F261A] px-3 py-1">5g Proposed Pouch</span>
+                    </div>
                   </div>
 
-                  <div className="mt-5 rounded-2xl overflow-hidden border border-[#82977B]/30">
-                    <img
-                      src={aarogya.images[0]?.url || '/images/original/box-from-outside.jpg'}
-                      alt={aarogya.images[0]?.altText || aarogya.name}
-                      className="w-full h-56 object-cover"
-                    />
+                  <div className="mt-8 pt-5 border-t border-white/12 flex flex-wrap items-center gap-3">
+                    {isShwasLive ? (
+                      <Link
+                        to={`/products/${shwas.slug}`}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#B99A56] text-[#0F261A] px-6 py-2.5 text-sm font-bold hover:bg-[#cbb070] transition"
+                      >
+                        Shop Shwas
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifySuccess(false);
+                          setNotifyModalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#B99A56] text-[#0F261A] px-6 py-2.5 text-sm font-bold hover:bg-[#cbb070] transition"
+                      >
+                        Notify Me
+                      </button>
+                    )}
+                    <Link
+                      to={`/products/${shwas.slug}`}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold text-[#F7F4EB] hover:bg-white/10 transition"
+                    >
+                      Discover Shwas
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
                   </div>
-
-                  <h3 className="font-serif-editorial text-3xl sm:text-4xl font-semibold mt-6">{aarogya.name}</h3>
-                  <p className="text-xs uppercase tracking-[0.2em] text-[#82977B] mt-1">{aarogya.subtitle}</p>
-                  <p className="text-sm text-[var(--vf-muted)] mt-4 leading-relaxed">{aarogya.shortDescription}</p>
-
-                  <div className="mt-5 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-full bg-[#82977B]/15 px-3 py-1">8 Proposed Ingredients</span>
-                    <span className="rounded-full bg-[#82977B]/15 px-3 py-1">Shilajit Safety Assessment</span>
-                    <span className="rounded-full bg-[#82977B]/15 px-3 py-1">5g Proposed Pouch</span>
-                  </div>
-                </div>
-
-                <div className="mt-8 pt-5 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[var(--vf-muted)]">Not a clinically proven immunity booster</span>
-                  <Link
-                    to={`/products/${aarogya.slug}`}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#12382A] text-[#F7F4EB] px-5 py-2.5 text-sm font-bold hover:bg-[#0F261A] transition"
-                  >
-                    Explore Aarogya
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            </EditorialReveal>
-          )}
+                </article>
+              </EditorialReveal>
+            );
+          })()}
         </div>
       </section>
+      </StackedPanel>
 
       {/* SECTION 3: TRADITIONAL PROBLEM VS VITAFIT CONCEPT */}
+      <StackedPanel index={2} surfaceClass="bg-[var(--vf-ivory)]">
       <section className="bg-[#82977B]/12 py-20 border-y border-[var(--vf-border)]" aria-labelledby="comparison-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <EditorialReveal className="text-center max-w-2xl mx-auto mb-12">
@@ -394,14 +506,18 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </StackedPanel>
 
       {/* SECTION 4: INTERACTIVE BREWING EXPERIENCE */}
+      <StackedPanel index={3} surfaceClass="bg-[var(--vf-ivory)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
         <InteractiveBrewing />
       </div>
+      </StackedPanel>
 
       {/* SECTION 5: INTERACTIVE INGREDIENT EXPLORER */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20" aria-labelledby="ing-explorer-heading">
+      <StackedPanel index={4} surfaceClass="bg-[var(--vf-ivory)]">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20 pt-10" aria-labelledby="ing-explorer-heading">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#82977B]">TRANSPARENT BOTANICAL ARCHIVE</span>
@@ -413,21 +529,21 @@ export function HomePage() {
           <div className="inline-flex rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-1 self-start">
             <button
               type="button"
+              onClick={() => setActiveIngTab('vitafit-aarogya')}
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
+                activeIngTab === 'vitafit-aarogya' ? 'bg-[#12382A] text-[#F7F4EB]' : 'text-[var(--vf-muted)]'
+              }`}
+            >
+              Aarogya (8 Ingredients)
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveIngTab('vitafit-shwas')}
               className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
                 activeIngTab === 'vitafit-shwas' ? 'bg-[#12382A] text-[#F7F4EB]' : 'text-[var(--vf-muted)]'
               }`}
             >
               Shwas (14 Reference)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveIngTab('vitafit-aarogya')}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
-                activeIngTab === 'vitafit-aarogya' ? 'bg-[#12382A] text-[#F7F4EB]' : 'text-[var(--vf-muted)]'
-              }`}
-            >
-              Aarogya (8 Proposed)
             </button>
           </div>
         </div>
@@ -465,8 +581,10 @@ export function HomePage() {
           </Link>
         </div>
       </section>
+      </StackedPanel>
 
       {/* SECTION 6: WHY VITAFIT (5 PILLARS) */}
+      <StackedPanel index={5} surfaceClass="bg-[#0F261A]">
       <section className="bg-[#0F261A] text-[#F7F4EB] py-20" aria-labelledby="why-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -493,8 +611,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </StackedPanel>
 
       {/* SECTION 7: MANUFACTURING & ORIGINAL POUCH PHOTOS */}
+      <StackedPanel index={6} surfaceClass="bg-[var(--vf-ivory)]">
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20" aria-labelledby="mfg-heading">
         <div className="grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-5 space-y-4">
@@ -535,8 +655,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </StackedPanel>
 
       {/* SECTION 8: OUR JOURNEY (GSAP SCROLL-DRIVEN TIMELINE) */}
+      <StackedPanel index={7} surfaceClass="bg-[var(--vf-ivory)]">
       <section ref={timelineRef} className="bg-[#82977B]/12 py-20 border-y border-[var(--vf-border)]" aria-labelledby="journey-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-12">
@@ -581,8 +703,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </StackedPanel>
 
-      {/* SECTION 9: QUALITY & SAFETY HONESTY */}
+      {/* SECTION 9 & 10: QUALITY & SAFETY + COMMUNITY FEEDBACK */}
+      <StackedPanel index={8} surfaceClass="bg-[var(--vf-ivory)]">
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20" aria-labelledby="safety-heading">
         <div className="vf-card p-8 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
@@ -683,9 +807,11 @@ export function HomePage() {
           </div>
         )}
       </section>
+      </StackedPanel>
 
-      {/* SECTION 11: FAQ */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-20" aria-labelledby="home-faq-heading">
+      {/* SECTION 11 & 12: FAQ + FINAL WAITLIST & CTA */}
+      <StackedPanel index={9} surfaceClass="bg-[var(--vf-ivory)]">
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-20 pt-10" aria-labelledby="home-faq-heading">
         <div className="text-center mb-10">
           <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#82977B]">TRANSPARENT ANSWERS</span>
           <h2 id="home-faq-heading" className="font-serif-editorial text-4xl font-semibold mt-2">
@@ -733,6 +859,78 @@ export function HomePage() {
           </form>
         </div>
       </section>
-    </div>
+      </StackedPanel>
+
+      {/* Shwas Notify Me / Waitlist Modal */}
+      <Dialog
+        open={notifyModalOpen}
+        onClose={() => setNotifyModalOpen(false)}
+        title="Notify Me — VitaFit Shwas"
+      >
+        {notifySuccess ? (
+          <div className="text-center py-4 space-y-3">
+            <LeafMascotSvg mood="happy" className="w-20 h-20 mx-auto" />
+            <h2 className="font-serif-editorial text-2xl font-semibold">You’re on the Waitlist!</h2>
+            <p className="text-sm text-[var(--vf-muted)]">
+              Your launch notification interest for <strong>VitaFit Shwas</strong> has been saved.
+            </p>
+            <button
+              type="button"
+              onClick={() => setNotifyModalOpen(false)}
+              className="rounded-full bg-[#12382A] text-[#F7F4EB] px-6 py-2.5 text-sm font-semibold"
+            >
+              Done
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleShwasNotifySubmit} className="space-y-4">
+            <p className="text-xs text-[var(--vf-muted)] leading-relaxed">
+              VitaFit Shwas is launching soon. Leave your details to be notified when it becomes available.
+            </p>
+            <div>
+              <label htmlFor="shwas-wl-name" className="block text-sm font-medium mb-1">Full Name</label>
+              <input
+                id="shwas-wl-name"
+                type="text"
+                value={notifyName}
+                onChange={(e) => setNotifyName(e.target.value)}
+                placeholder="Your name"
+                className="w-full rounded-xl border border-[var(--vf-border)] bg-[var(--vf-ivory-elevated)] px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="shwas-wl-email" className="block text-sm font-medium mb-1">Email Address *</label>
+              <input
+                id="shwas-wl-email"
+                type="email"
+                required
+                value={notifyEmail}
+                onChange={(e) => setNotifyEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-xl border border-[var(--vf-border)] bg-[var(--vf-ivory-elevated)] px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="shwas-wl-city" className="block text-sm font-medium mb-1">City (optional)</label>
+              <input
+                id="shwas-wl-city"
+                type="text"
+                value={notifyCity}
+                onChange={(e) => setNotifyCity(e.target.value)}
+                placeholder="e.g. Jaipur / Delhi"
+                className="w-full rounded-xl border border-[var(--vf-border)] bg-[var(--vf-ivory-elevated)] px-3.5 py-2.5 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={notifyLoading}
+              className="w-full rounded-full bg-[#12382A] text-[#F7F4EB] py-3 text-sm font-bold hover:bg-[#0F261A] transition"
+            >
+              {notifyLoading ? 'Saving...' : 'Join the Waitlist'}
+            </button>
+          </form>
+        )}
+      </Dialog>
+    </StackedScrollGroup>
   );
 }

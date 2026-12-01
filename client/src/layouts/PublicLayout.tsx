@@ -240,7 +240,7 @@ export function PublicLayout() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#0F261A] text-[#F7F4EB] border-t border-[#B99A56]/30 mt-20">
+      <footer className="relative z-20 bg-[#0F261A] text-[#F7F4EB] border-t border-[#B99A56]/30 mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div className="space-y-4">
             <div className="flex items-center gap-3">

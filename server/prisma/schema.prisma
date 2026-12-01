@@ -74,9 +74,10 @@ model Product {
   brewingMinutesMin     Int      @default(2)
   brewingMinutesMax     Int      @default(3)
   pouchMaterial         String   @default("Proposed food-contact-grade cotton muslin")
-  themeAccent           String   @default("forest") // forest | ivory
-  status                String   @default("development_stage") // development_stage | coming_soon | available_for_sale | out_of_stock | archived
-  isDemoRecord          Boolean  @default(false)
+  themeAccent           String    @default("forest") // forest | ivory
+  status                String    @default("coming_soon") // development_stage | coming_soon | available_for_sale | out_of_stock | archived
+  launchDate            DateTime?
+  isDemoRecord          Boolean   @default(false)
   safetyNotes           String
   storageNotes          String
   createdAt             DateTime @default(now())

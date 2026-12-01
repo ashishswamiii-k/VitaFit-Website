@@ -87,6 +87,7 @@ export interface Product {
   pouchMaterial: string;
   themeAccent: 'forest' | 'ivory' | string;
   status: ProductStatus | string;
+  launchDate?: string | null;
   isDemoRecord: boolean;
   safetyNotes: string;
   storageNotes: string;
